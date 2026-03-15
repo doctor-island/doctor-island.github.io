@@ -1,166 +1,97 @@
 <!DOCTYPE html>
-
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Derek Beyer</title>
-    <style>
-        body {
-            background: linear-gradient(135deg, #0d1117 0%, #1a1e2e 50%, #0d1117 100%);
-            color: #e6edf3;
-            font-family: 'Georgia', serif;
-            margin: 0;
-            padding: 20px;
-            min-height: 100vh;
-            position: relative;
-        }
-
-```
-    /* Night sky stars */
-    body::before {
-        content: "";
-        position: fixed;
-        top: 0;
-        left: 0;
-        width: 100%;
-        height: 100%;
-        background-image: 
-            radial-gradient(1px 1px at 20% 30%, #ffffff, transparent),
-            radial-gradient(1px 1px at 40% 70%, #ffffff, transparent),
-            radial-gradient(1px 1px at 90% 40%, #ffffff, transparent),
-            radial-gradient(1px 1px at 50% 50%, #ffffff, transparent),
-            radial-gradient(1px 1px at 80% 10%, #ffffff, transparent),
-            radial-gradient(1px 1px at 10% 80%, #ffffff, transparent),
-            radial-gradient(1px 1px at 60% 20%, #ffffff, transparent),
-            radial-gradient(1px 1px at 30% 90%, #ffffff, transparent);
-        opacity: 0.3;
-        z-index: -1;
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Derek Beyer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500&family=Lora:ital@0;1&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Lora', Georgia, serif;
+      font-size: 18px;
+      line-height: 1.75;
+      color: #e8e0cc;
+      background: #080808;
+      margin: 0;
+      padding: 0;
     }
-    
+
     .container {
-        max-width: 700px;
-        margin: 0 auto;
-        padding: 60px 40px;
+      max-width: 600px;
+      margin: 0 auto;
+      padding: 80px 24px 100px;
     }
-    
-    h1 {
-        color: #ff6b35;
-        font-size: 3.2em;
-        text-align: center;
-        margin-bottom: 10px;
-        font-weight: normal;
-        letter-spacing: 2px;
-    }
-    
-    .subtitle {
-        color: #e6edf3;
-        text-align: center;
-        font-size: 1.2em;
-        margin-bottom: 50px;
-        font-style: italic;
-    }
-    
-    .bio {
-        line-height: 1.7;
-        font-size: 1.1em;
-        margin: 40px 0;
-        text-align: left;
-    }
-    
-    .links {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 20px;
-        justify-content: center;
-        margin: 50px 0;
-    }
-    
-    .link-button {
-        background: #ff6b35;
-        color: #e6edf3;
-        text-decoration: none;
-        padding: 12px 24px;
-        border-radius: 6px;
-        font-weight: bold;
-        transition: all 0.3s ease;
-        display: inline-block;
-        border: 2px solid #ff6b35;
-    }
-    
-    .link-button:hover {
-        background: transparent;
-        color: #ff6b35;
-        transform: translateY(-2px);
-    }
-    
-    .contact {
-        text-align: center;
-        margin-top: 40px;
-        padding: 20px;
-        border-top: 1px solid #ff6b35;
-    }
-    
-    .contact a {
-        color: #ff6b35;
-        text-decoration: none;
-    }
-    
-    .contact a:hover {
-        text-decoration: underline;
-    }
-    
-    /* Mobile responsiveness */
-    @media (max-width: 600px) {
-        .container {
-            margin: 10px;
-            padding: 20px;
-        }
-        
-        h1 {
-            font-size: 2.2em;
-            letter-spacing: 1px;
-        }
-        
-        .links {
-            flex-direction: column;
-            align-items: center;
-        }
-        
-        .link-button {
-            width: 80%;
-            text-align: center;
-        }
-    }
-</style>
-```
 
+    h1 {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 2.6em;
+      font-weight: 500;
+      color: #BE3422;
+      margin: 0 0 52px 0;
+      line-height: 1.1;
+      letter-spacing: -0.02em;
+    }
+
+    p {
+      margin: 0 0 1.2em 0;
+    }
+
+    .byline {
+      margin-top: 2em;
+      color: #5a5550;
+      font-style: italic;
+      font-size: 0.92em;
+    }
+
+    a {
+      color: #3D96BF;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      text-decoration-color: #1e4d60;
+      transition: text-decoration-color 0.15s, color 0.15s;
+    }
+
+    a:hover {
+      color: #6ab8d8;
+      text-decoration-color: #6ab8d8;
+    }
+
+    .contact {
+      margin-top: 2.8em;
+      padding-top: 2em;
+      border-top: 1px solid #1e1e1e;
+      font-size: 0.92em;
+    }
+
+    .contact a {
+      color: #5a5550;
+      text-decoration: none;
+    }
+
+    .contact a:hover {
+      color: #e8e0cc;
+    }
+  </style>
 </head>
 <body>
-    <div class="container">
-        <h1>DEREK BEYER</h1>
-        <div class="subtitle">SF writer • Civic technologist</div>
+  <div class="container">
 
-```
-    <div class="bio">
-        <p>Hi there. I'm a speculative fiction writer and civic technologist.</p>
-            
-        <p>As an SF writer, I explore human nature, civilization, and our place in the Universe. I'm currently working on my first novel.</p>
-            
-        <p>As a civic technologist, I work with government entities to make their public services more effective and accessible through content strategy, service design, and policy development.</p>
-        
-        <p>I also write a newsletter — Other Worlds Catalog — where I use speculative fiction as a lens to talk about everything else.</p>
-    </div>
-    
-    <div class="links">
-        <a href="https://otherworldscatalog.substack.com" class="link-button" target="_blank">Other Worlds Catalog</a>
-    </div>
-    
+    <h1>Derek Beyer</h1>
+
+    <p>I'm a writer and speculative thinker. I write fiction and essays about culture, history, technology, science fiction, and the future.</p>
+
+    <p>I publish <a href="https://otherworldscatalog.substack.com">Other Worlds Catalog</a>, a newsletter about speculative fiction and the future.</p>
+
+    <p>I'm working on my first novel (the first one anyone will get to read, anyway).</p>
+
+    <p class="byline">By day I work as a content strategist for government.</p>
+
     <div class="contact">
-        <p>Email: <a href="mailto:dereksbeyer@gmail.com">dereksbeyer@gmail.com</a></p>
+      <a href="mailto:dereksbeyer@gmail.com">dereksbeyer@gmail.com</a>
     </div>
-</div>
-```
 
+  </div>
 </body>
-</html> 
+</html>
