@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Good Trek at Random</title>
+<meta name="description" content="A random Star Trek episode picker with no skips: only the good ones, plus three that are so bad they're good.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Good Trek at Random">
+<meta property="og:description" content="Reruns with no skips, chosen by the Computer.">
+<meta property="og:url" content="https://derekbeyer.com/trek/">
+<meta name="twitter:card" content="summary">
+<link rel="canonical" href="https://derekbeyer.com/trek/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2232%22%20r%3D%2230%22%20fill%3D%22%230a0e1a%22/%3E%3Cpath%20d%3D%22M32%2010%20L36%2028%20L54%2032%20L36%2036%20L32%2054%20L28%2036%20L10%2032%20L28%2028%20Z%22%20fill%3D%22%23f0b44c%22/%3E%3C/svg%3E">
+<meta name="theme-color" content="#0a0e1a">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oxanium:wght@500;700&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+body{margin:0}
+img{max-width:100%}
+[hidden]{display:none!important}
+</style>
+<style>
+/* Layout: one centered column. The pick card is the hero (tinted in the picked series' color), controls and recent picks sit under it, and the method and full list fold away below. */
+:root{
+  color-scheme:dark;
+  --bg:#0a0e1a; --panel:#121829; --panel-2:#182036; --line:#263050;
+  --fg:#e8ecf7; --muted:#8e98b5; --accent:#f0b44c; --accent-ink:#1b1305;
+  --tos:#e0a93e; --tng:#e0574b; --ds9:#3fb7a9; --voy:#8592f0; --ent:#9fb1c9;
+  --star:rgba(255,255,255,.55); --star-rgb:255,255,255; --neb-o:1; --grain-o:.22; --scan:rgba(255,255,255,.028); --ink:#9bd66f;
+  --f-display:"Oxanium","Eurostile","Segoe UI",system-ui,sans-serif;
+  --f-body:"Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,"SF Mono",Menlo,monospace;
+}
+@media (prefers-color-scheme: light){ :root:not([data-theme="dark"]){
+  color-scheme:light;
+  --bg:#eef1f7; --panel:#ffffff; --panel-2:#f4f6fb; --line:#d5dbea;
+  --fg:#141a2c; --muted:#5a6482; --accent:#b8741a; --accent-ink:#ffffff;
+  --tos:#a8720f; --tng:#b8322a; --ds9:#18796f; --voy:#4b56b8; --ent:#53667f;
+  --star:rgba(20,26,44,.18); --star-rgb:40,52,90; --neb-o:.55; --grain-o:.3; --scan:rgba(20,26,44,.03); --ink:#3f7d1f;
+}}
+:root[data-theme="light"]{
+  color-scheme:light;
+  --bg:#eef1f7; --panel:#ffffff; --panel-2:#f4f6fb; --line:#d5dbea;
+  --fg:#141a2c; --muted:#5a6482; --accent:#b8741a; --accent-ink:#ffffff;
+  --tos:#a8720f; --tng:#b8322a; --ds9:#18796f; --voy:#4b56b8; --ent:#53667f;
+  --star:rgba(20,26,44,.18); --star-rgb:40,52,90; --neb-o:.55; --grain-o:.3; --scan:rgba(20,26,44,.03); --ink:#3f7d1f;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:16px;line-height:1.5;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:28px 56px;
+}
+@property --neb{syntax:"<color>";inherits:true;initial-value:#f0b44c}
+#sky{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+.nebula{position:fixed;inset:-15%;z-index:0;pointer-events:none;opacity:var(--neb-o);--neb:var(--accent);transition:--neb 1.4s ease;
+  background:radial-gradient(38% 32% at 72% 18%,color-mix(in srgb,var(--neb) 20%,transparent),transparent 70%),
+             radial-gradient(30% 28% at 18% 78%,color-mix(in srgb,var(--neb) 11%,transparent),transparent 70%),
+             radial-gradient(50% 40% at 45% 55%,color-mix(in srgb,var(--neb) 5%,transparent),transparent 75%);filter:blur(24px)}
+.grain{position:fixed;inset:0;z-index:3;pointer-events:none;opacity:var(--grain-o);mix-blend-mode:overlay;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+.wrap{position:relative;z-index:1;max-width:720px;margin:0 auto;display:flex;flex-direction:column;gap:22px}
+header{display:flex;flex-direction:column;gap:2px}
+h1{font-family:var(--f-display);font-weight:700;font-size:1.35rem;letter-spacing:.06em;text-transform:uppercase;margin:0}
+h1 span{color:var(--accent)}
+.sub{color:var(--muted);font-size:.875rem;margin:0}
+
+/* pick card */
+.card{position:relative;--sc:var(--accent);background:color-mix(in srgb,var(--sc) 7%,var(--panel));border:1px solid color-mix(in srgb,var(--sc) 35%,var(--line));border-radius:14px;padding:24px 26px 22px;overflow:hidden;display:flex;flex-direction:column;gap:10px;transition:background-color .35s,border-color .35s}
+.card::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,var(--scan) 0 1px,transparent 1px 3px),radial-gradient(120% 90% at 100% 0%,color-mix(in srgb,var(--sc) 18%,transparent),transparent 60%)}
+.brk{position:absolute!important;inset:10px;pointer-events:none;--b:color-mix(in srgb,var(--sc) 75%,transparent);
+  background:linear-gradient(var(--b),var(--b)) top right/16px 1.5px no-repeat,linear-gradient(var(--b),var(--b)) top right/1.5px 16px no-repeat,
+             linear-gradient(var(--b),var(--b)) bottom right/16px 1.5px no-repeat,linear-gradient(var(--b),var(--b)) bottom right/1.5px 16px no-repeat}
+.stamp{--stamp-hole:color-mix(in srgb,var(--sc) 7%,var(--panel));position:absolute!important;top:calc(50% - 64px);right:20px;width:128px;height:128px;color:var(--ink);transform:rotate(-11deg);opacity:.92;display:none;pointer-events:none}
+.card.bad .stamp{display:block;animation:thunk .35s cubic-bezier(.2,1.6,.4,1) both}
+.card.bad{padding-right:172px}
+@keyframes thunk{from{transform:rotate(-24deg) scale(1.6);opacity:0}to{transform:rotate(-11deg) scale(1);opacity:.92}}
+@media (max-width:560px){.card.bad{padding-right:18px}.stamp{position:relative!important;top:auto;right:auto;order:9;align-self:flex-end;width:104px;height:104px;margin:-6px -2px -4px 0}}
+.card{box-shadow:0 20px 60px -30px color-mix(in srgb,var(--sc) 55%,transparent)}
+.card>*{position:relative;z-index:1}
+.card.idle{border-style:dashed}
+.card.idle .meta,.card.idle .foot{display:none}
+.card.idle .title{font-size:clamp(1.4rem,4.5vw,1.9rem);color:var(--muted)}
+.card.idle .desc{display:none}
+.card::before{content:"";position:absolute;inset:0 auto 0 0;width:6px;background:var(--sc,var(--accent))}
+.meta{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-family:var(--f-mono);font-size:.8rem;letter-spacing:.04em}
+.series{font-weight:600;color:var(--sc);text-transform:uppercase;letter-spacing:.12em}
+.code{color:var(--muted)}
+.tag{font-family:var(--f-body);font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;padding:2px 8px;border:1px solid var(--line);border-radius:999px;color:var(--muted)}
+.title{font-family:var(--f-display);font-weight:700;font-size:clamp(1.8rem,6vw,2.7rem);line-height:1.08;margin:2px 0 4px;text-wrap:balance}
+.desc{margin:0;font-size:1.05rem;max-width:58ch}
+.foot{font-size:.82rem;color:var(--muted)}
+.foot a{color:var(--muted)}
+.foot a:hover{color:var(--fg)}
+.card.spin .title,.card.spin .desc{opacity:.8}
+.card.land{animation:land .5s ease-out}
+@keyframes land{0%{box-shadow:0 0 0 1px color-mix(in srgb,var(--sc) 60%,transparent),0 0 40px -12px var(--sc)}}
+
+/* controls */
+.go{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+button{font:inherit;cursor:pointer}
+.btn-main{font-family:var(--f-display);font-weight:700;letter-spacing:.1em;text-transform:uppercase;font-size:1.05rem;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 80%,#fff),var(--accent) 55%);color:var(--accent-ink);border:0;border-radius:10px;padding:14px 26px;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 0 -2px 0 rgba(0,0,0,.18),0 8px 28px -10px color-mix(in srgb,var(--accent) 80%,transparent)}
+.btn-main:hover{filter:brightness(1.07)}
+.btn-main:active{transform:translateY(1px)}
+.hint{color:var(--muted);font-size:.82rem}
+@media (hover:none) and (pointer:coarse){.hint{display:none}}
+kbd{font-family:var(--f-mono);font-size:.75rem;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 5px}
+button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+.panel{background:var(--panel-2);border:1px solid var(--line);border-radius:12px;padding:16px 18px;display:flex;flex-direction:column;gap:14px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.label{font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);min-width:64px}
+.chip{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:999px;padding:6px 12px;font-size:.85rem}
+.chip .dot{width:9px;height:9px;border-radius:50%;border:2px solid var(--c)}
+.chip .n{font-family:var(--f-mono);font-size:.75rem;opacity:.8}
+.chip[aria-pressed="true"]{color:var(--fg);border-color:var(--c,var(--fg))}
+.chip[aria-pressed="true"] .dot{background:var(--c)}
+.deck{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:.85rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.link-btn{background:none;border:0;color:var(--muted);text-decoration:underline;padding:0;font-size:.85rem}
+.link-btn:hover{color:var(--fg)}
+
+.hist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;font-size:.9rem}
+.hist li{display:flex;gap:10px;align-items:baseline;min-width:0}
+.hist .s{font-family:var(--f-mono);font-size:.72rem;font-weight:600;width:2.6em;flex:none;color:var(--c)}
+.hist .c{font-family:var(--f-mono);font-size:.72rem;color:var(--muted);flex:none}
+.hist .t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.empty{color:var(--muted);font-size:.88rem;margin:0}
+
+.panel .divider{border-top:1px solid var(--line);margin:2px 0 0}
+.ref{display:flex;flex-direction:column;gap:4px;padding:0 4px}
+details{border-top:1px solid var(--line);padding-top:12px}
+details+details{padding-top:12px}
+summary{cursor:pointer;font-family:var(--f-display);font-weight:500;letter-spacing:.05em;text-transform:uppercase;font-size:.82rem;color:var(--muted)}
+summary:hover,details[open] summary{color:var(--fg)}
+.prose{color:var(--fg);font-size:.95rem;max-width:65ch}
+.prose p,.prose ul{margin:.7em 0}
+.prose li{margin:.25em 0}
+.prose a{color:var(--accent)}
+.prose cite{font-style:italic}
+.muted{color:var(--muted)}
+.tablewrap{overflow-x:auto;margin-top:10px}
+table{border-collapse:collapse;width:100%;font-size:.86rem;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:600}
+td.m{font-family:var(--f-mono);font-size:.78rem;white-space:nowrap;color:var(--muted)}
+td.sr{font-family:var(--f-mono);font-weight:600;font-size:.78rem;color:var(--c)}
+.plus{color:var(--accent);font-weight:600}
+@media (max-width:480px){.card{padding:22px 18px 18px}.btn-main{flex:1}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+.colophon{margin-top:8px;padding:14px 4px 0;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:8px 16px;flex-wrap:wrap;font-size:.78rem;color:var(--muted)}
+.colophon a{color:var(--muted)}
+.colophon a:hover{color:var(--fg)}
+</style>
+</head>
+<body>
+
+
+<canvas id="sky" aria-hidden="true"></canvas>
+<div class="nebula" id="nebula" aria-hidden="true"></div>
+<div class="grain" aria-hidden="true"></div>
+<div class="wrap">
+  <header>
+    <h1>Good Trek <span>at random</span></h1>
+    <p class="sub">Reruns with no skips, chosen by the Computer.</p>
+  </header>
+
+  <article class="card idle" id="card" aria-live="polite">
+    <i class="brk" aria-hidden="true"></i>
+    <svg class="stamp" viewBox="0 0 120 120" aria-label="So bad it's good" role="img">
+      <defs>
+        <filter id="rough"><feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="2" seed="7"/><feDisplacementMap in="SourceGraphic" scale=".8"/></filter>
+        <path id="arcTop" d="M 19 60 A 41 41 0 0 1 101 60"/>
+        <path id="arcBot" d="M 11 60 A 49 49 0 0 0 109 60"/>
+      </defs>
+      <g filter="url(#rough)">
+        <g fill="none" stroke="currentColor">
+          <circle cx="60" cy="60" r="57" stroke-width="3.2"/>
+          <circle cx="60" cy="60" r="51.5" stroke-width="1.2"/>
+          <circle cx="60" cy="60" r="36" stroke-width="1.2"/>
+        </g>
+        <g fill="currentColor" font-family="Oxanium, sans-serif" font-weight="700" font-size="13" letter-spacing="2.4">
+          <text><textPath href="#arcTop" startOffset="50%" text-anchor="middle">SO BAD</textPath></text>
+          <text><textPath href="#arcBot" startOffset="50%" text-anchor="middle">IT'S GOOD</textPath></text>
+          <path d="M14 56 l1.6 3.4 3.6.4 -2.7 2.4 .8 3.6 -3.3-1.9 -3.3 1.9 .8-3.6 -2.7-2.4 3.6-.4z" transform="translate(0.5 -1)"/>
+          <path d="M106 56 l1.6 3.4 3.6.4 -2.7 2.4 .8 3.6 -3.3-1.9 -3.3 1.9 .8-3.6 -2.7-2.4 3.6-.4z" transform="translate(-0.5 -1)"/>
+        </g>
+        <!-- The Howard family candle (TNG "Sub Rosa"): a dark metal cylinder with raised bands between three rows of oval cut-outs,
+             a solid lower half, a round foot, and a thin rod handle that rises from the foot and hooks over and down. -->
+        <g stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+          <g stroke-width="1.3" fill="none"><line x1="56" y1="26" x2="56" y2="29"/><line x1="50.5" y1="27.5" x2="51.8" y2="30"/><line x1="61.5" y1="27.5" x2="60.2" y2="30"/></g>
+          <path d="M73 84 V45.5 a5.5 5.5 0 0 1 11 0 V53" fill="none" stroke-width="2.2"/>
+          <ellipse cx="56" cy="84" rx="16" ry="3.8" fill="currentColor" stroke-width="1.2"/>
+          <path d="M46 33.5 V82 a10 2.6 0 0 0 20 0 V33.5" fill="currentColor" stroke-width="1.2"/>
+          <g fill="currentColor" stroke="none">
+            <rect x="44.6" y="31.6" width="22.8" height="3" rx="1.4"/>
+            <rect x="44.6" y="41.8" width="22.8" height="2.4" rx="1.2"/>
+            <rect x="44.6" y="51.6" width="22.8" height="2.4" rx="1.2"/>
+            <rect x="44.6" y="61.4" width="22.8" height="2.4" rx="1.2"/>
+          </g>
+        </g>
+        <g fill="var(--stamp-hole)">
+          <ellipse cx="56" cy="32.6" rx="8.6" ry="1.1"/>
+          <ellipse cx="51.6" cy="38.6" rx="3" ry="2.9"/><ellipse cx="60.4" cy="38.6" rx="3" ry="2.9"/><ellipse cx="46.9" cy="38.6" rx=".7" ry="2.5"/><ellipse cx="65.1" cy="38.6" rx=".7" ry="2.5"/>
+          <ellipse cx="51.6" cy="48.4" rx="3" ry="3"/><ellipse cx="60.4" cy="48.4" rx="3" ry="3"/><ellipse cx="46.9" cy="48.4" rx=".7" ry="2.6"/><ellipse cx="65.1" cy="48.4" rx=".7" ry="2.6"/>
+          <ellipse cx="51.6" cy="58.2" rx="3" ry="3"/><ellipse cx="60.4" cy="58.2" rx="3" ry="3"/><ellipse cx="46.9" cy="58.2" rx=".7" ry="2.6"/><ellipse cx="65.1" cy="58.2" rx=".7" ry="2.6"/>
+          <rect x="49" y="66.5" width="1" height="13" rx=".5" opacity=".45"/>
+        </g>
+        <path d="M56 61.2 c-1.3-1.5 -.6-3.1 0-4.4 c.6 1.3 1.3 2.9 0 4.4z" fill="currentColor"/>
+      </g>
+    </svg>
+    <div class="meta"><span class="series" id="pSeries"></span><span class="code" id="pCode"></span></div>
+    <h2 class="title" id="pTitle">Computer, pick an episode for me.</h2>
+    <p class="desc" id="pDesc"></p>
+    <div class="foot"><a id="pLink" href="https://memory-alpha.fandom.com/" target="_blank" rel="noopener">Memory Alpha ↗</a></div>
+  </article>
+
+  <div class="go">
+    <button class="btn-main" id="pick" type="button" aria-label="Engage: pick an episode">Engage</button>
+    <span class="hint">or press <kbd>Space</kbd></span>
+  </div>
+
+  <section class="panel" aria-label="Options and recent picks">
+    <div class="row" id="seriesRow"><span class="label">Series</span></div>
+    <div class="divider"></div>
+    <span class="label">Recent picks</span>
+    <ul class="hist" id="hist"></ul>
+    <p class="empty" id="histEmpty">Your picks will show up here.</p>
+    <div class="deck"><span id="deckInfo">No repeats until the list runs out</span><button class="link-btn" id="reset" type="button">Reset history</button></div>
+  </section>
+
+  <section class="ref" aria-label="About the list">
+
+    <details>
+      <summary>About the list</summary>
+      <div class="prose">
+        <p>My goal was to make a list of <cite>Star Trek</cite> episodes with no skips so that no matter what comes up, I'd be happy to put it on.</p>
+        <p>I started by compiling episode ratings from a few different sources, then consulting a few dozen best-of lists. Finally, I reviewed the list by hand to make some editorial choices about what made the cut and what didn't.</p>
+        <p>The list is necessarily built around my personal preferences. I prefer the average TNG or DS9 episode over the average episode of TOS, VOY, or ENT, so there are more of the former than the latter. Also, three episodes were included because they're so bad that they're good.</p>
+        <p>Two-parters (and one three-parter) are included here as one entry. Episodes that only make sense as part of a longer arc were left out.</p>
+        <p>Think I've missed a classic or included a stinker? Maybe you can convince me: send me a line at <a href="mailto:dbeyer@fastmail.com?subject=Good%20Trek%20at%20random%20suggestion">dbeyer@fastmail.com</a>.</p>
+      </div>
+    </details>
+
+    <details>
+      <summary>Full list (<span id="fullCount">179</span>)</summary>
+      <div class="tablewrap"><table>
+        <thead><tr><th>Series</th><th>Ep</th><th>Title</th></tr></thead>
+        <tbody id="tbody"></tbody>
+      </table></div>
+    </details>
+  </section>
+  <footer class="colophon">
+    <span>An unofficial fan project. Star Trek is a trademark of CBS Studios Inc.</span>
+    <a href="/">Derek Beyer</a>
+  </footer>
+</div>
+
+<script>
+// [series, title, episode, score 0-100, IMDb, Jammer /4, Tor /10, Let's Watch /5, arc flag, description]
+const EP = [
+["TOS", "The Corbomite Maneuver", "S1 · E10", 0, null, null, null, null, 0, "Kirk faces down a vastly more powerful alien ship with nothing but a bluff."],
+["TOS", "The Menagerie", "S1 · E11 + E12", 0, null, null, null, null, 0, "Spock hijacks the Enterprise to take his crippled former captain, Pike, back to a forbidden planet."],
+["TOS", "Balance of Terror", "S1 · E14", 93, "8.8", "2.5", "9", "5", 0, "A tense submarine-style duel with a Romulan commander who's Kirk's equal."],
+["TOS", "Arena", "S1 · E18", 0, null, null, null, null, 0, "Powerful aliens force Kirk into single combat with the captain of a Gorn ship."],
+["TOS", "Space Seed", "S1 · E22", 91, "8.7", "3.5", "9", "4", 0, "The crew revive a sleeper ship's passengers, led by the genetically engineered Khan."],
+["TOS", "The Devil in the Dark", "S1 · E25", 86, "8.3", "3.5", "9", "2", 0, "Something in the tunnels of a mining colony is killing workers, and it isn't what anyone assumed."],
+["TOS", "Errand of Mercy", "S1 · E26", 85, "8.1", "3", "9", "4", 0, "Kirk and Spock try to rouse a placid planet against a Klingon occupation."],
+["TOS", "The City on the Edge of Forever", "S1 · E28", 98, "9.2", "4", "10", "5", 0, "Kirk and Spock follow a delirious McCoy into 1930s New York, where history hinges on one woman."],
+["TOS", "Amok Time", "S2 · E1", 91, "8.6", "3", "9", "4", 0, "Spock must return to Vulcan to mate or die, and Kirk ends up in a ritual fight."],
+["TOS", "Mirror, Mirror", "S2 · E4", 97, "9", "4", "10", "3", 0, "A transporter accident swaps the landing party with their brutal counterparts from a mirror universe."],
+["TOS", "The Doomsday Machine", "S2 · E6", 94, "8.7", "4", "9", "4", 0, "A planet-eating machine and a commodore desperate for revenge."],
+["TOS", "Journey to Babel", "S2 · E10", 77, "8.5", "3", "4", "4", 1, "Spock's estranged parents come aboard for a diplomatic conference that turns to murder."],
+["TOS", "The Trouble With Tribbles", "S2 · E15", 95, "8.7", "4", "10", "4", 0, "A space station, a shipment of grain, some Klingons, and a cute furry creature that won't stop breeding."],
+["TOS", "The Ultimate Computer", "S2 · E24", 78, "8", "3.5", "8", "2", 0, "Starfleet tests a computer designed to run a starship without a crew, and it decides it doesn't want to be switched off."],
+["TOS", "The Enterprise Incident", "S3 · E2", 91, "8.4", "4", "1", "4", 0, "Kirk seems to snap and takes the ship into Romulan space."],
+["TNG", "Conspiracy", "S1 · E24", 82, "8.1", "3.5", "4", "4", 0, "Picard uncovers an infiltration that reaches the top of Starfleet Command."],
+["TNG", "Elementary, Dear Data", "S2 · E3", 68, "8.1", "3", "7", "3", 0, "Data plays Sherlock Holmes, and Geordi accidentally gives Moriarty a mind of his own."],
+["TNG", "A Matter of Honor", "S2 · E8", 82, "8.1", "3.5", "8", "4", 0, "Riker serves as first officer aboard a Klingon warship in an officer-exchange program."],
+["TNG", "The Measure of a Man", "S2 · E9", 93, "9.2", "4", "9", "3", 0, "A hearing decides whether Data is a person or Starfleet property."],
+["TNG", "Contagion", "S2 · E11", 62, "7.6", "3", "4", "4", 1, "An alien computer virus spreads through the ship as Picard races the Romulans to an ancient world."],
+["TNG", "Q Who?", "S2 · E16", 96, "8.9", "4", "10", "4", 0, "Q flings the Enterprise across the galaxy, straight into the Borg."],
+["TNG", "The Emissary", "S2 · E20", 46, "7.5", "2.5", "8", "2", 1, "A Klingon envoy with a sharp tongue and a history with Worf helps the Enterprise stop a sleeper ship of warriors who think the war is still on."],
+["TNG", "Peak Performance", "S2 · E21", 66, "7.7", "3", "7", "4", 0, "In a war-games exercise, Riker's outmatched ship takes on Picard, and Data faces a master strategist."],
+["TNG", "The Ensigns of Command", "S3 · E2", 59, "7.4", "2.5", "7", "3", 1, "Data has to talk a stubborn colony into evacuating before an alien race arrives to wipe it out, and nobody will listen to him."],
+["TNG", "The Survivors", "S3 · E3", 78, "7.7", "4", "9", "2", 0, "An elderly couple are the only survivors on a planet wiped out by a mysterious attacker."],
+["TNG", "Who Watches the Watchers", "S3 · E4", 53, "8", "2.5", "3", "3", 1, "A pre-warp people glimpse Picard and start worshipping him as a god."],
+["TNG", "Booby Trap", "S3 · E6", 0, null, null, null, null, 0, "Caught in an ancient trap, Geordi works out an escape with a holodeck version of one of the Enterprise's designers."],
+["TNG", "The Enemy", "S3 · E7", 70, "7.8", "3.5", "7", "3", 0, "Geordi is stranded on a hostile planet with a Romulan, and Worf is asked to save a Romulan's life."],
+["TNG", "The Defector", "S3 · E10", 93, "8.4", "4", "9", "5", 0, "A Romulan officer defects with warnings of an attack, and Picard has to decide whether to believe him."],
+["TNG", "The Hunted", "S3 · E11", 52, "7.4", "2.5", "6", "3", 1, "The Enterprise catches an escaped prisoner who turns out to be an engineered supersoldier his own government doesn't want back."],
+["TNG", "Déjà Q", "S3 · E13", 82, "8.5", "3.5", "8", "3", 0, "Stripped of his powers, Q appears on the bridge as a mortal asking for asylum."],
+["TNG", "Yesterday's Enterprise", "S3 · E15", 97, "9.2", "4", "9", "5", 0, "A rift brings the Enterprise-C into the present and creates a darker timeline where the Federation is losing a war."],
+["TNG", "The Offspring", "S3 · E16", 76, "8.5", "3", "9", "2", 0, "Data builds himself a daughter, and Starfleet wants to take her away."],
+["TNG", "Sins of the Father", "S3 · E17", 84, "8.2", "3.5", "8", "4", 0, "Worf goes to the Klingon homeworld to clear his family name of treason."],
+["TNG", "Allegiance", "S3 · E18", 0, null, null, null, null, 0, "Picard is abducted and replaced by a double, who starts running the Enterprise a little differently."],
+["TNG", "Hollow Pursuits", "S3 · E21", 64, "7.7", "3", "8", "2", 1, "Barclay keeps escaping into holodeck fantasies starring his crewmates, just as the ship needs him most."],
+["TNG", "The Most Toys", "S3 · E22", 66, "7.6", "3", "8", "3", 0, "A ruthless collector kidnaps Data to add him to his collection."],
+["TNG", "Sarek", "S3 · E23", 76, "8.2", "3.5", "7", "2", 0, "Spock's father arrives for a final negotiation while a disease unravels his emotional control."],
+["TNG", "The Best of Both Worlds", "S3 · E26 + S4 · E1", 96, "9.3 / 9.2", "4 / 4", "10 / 6", "5 / 4", 0, "The Borg come for the Federation, and they come for Picard."],
+["TNG", "Family", "S4 · E2", 78, "8.3", "3", "10", "3", 0, "Picard goes home to France to recover, and Worf's human parents visit the ship."],
+["TNG", "Brothers", "S4 · E3", 67, "7.7", "3.5", "6", "3", 0, "Data takes over the ship and steers it to the hidden lab of his creator."],
+["TNG", "Remember Me", "S4 · E5", 70, "7.8", "3.5", "6", "3", 0, "People vanish from the Enterprise one by one, and only Dr. Crusher remembers they existed."],
+["TNG", "Reunion", "S4 · E7", 90, "8.3", "3.5", "10", "4", 0, "K'Ehleyr returns with Worf's son, and the dying Klingon chancellor asks Picard to choose his successor."],
+["TNG", "Future Imperfect", "S4 · E8", 64, "7.7", "3", "5", "3", 1, "Riker wakes up sixteen years later as captain, with no memory of the years between."],
+["TNG", "Data's Day", "S4 · E11", 68, "8.1", "3", "7", "3", 0, "A day aboard the ship as Data writes it up: a wedding, dance lessons, and a suspicious Vulcan ambassador."],
+["TNG", "The Wounded", "S4 · E12", 68, "8.2", "3", "7", "3", 0, "A decorated Starfleet captain goes rogue and starts attacking Cardassians."],
+["TNG", "Clues", "S4 · E14", 54, "8.2", "2.5", "5", "3", 1, "The crew wakes up after losing a day, and the only one who knows what happened is Data, who is lying."],
+["TNG", "First Contact", "S4 · E15", 75, "8.1", "4", "5", "3", 0, "A first contact goes wrong, told from the alien side, after an undercover Riker is hurt and exposed."],
+["TNG", "The Nth Degree", "S4 · E19", 77, "7.9", "4", "8", "2", 0, "An alien probe turns Barclay into a genius, and he can't stop getting smarter."],
+["TNG", "Qpid", "S4 · E20", 40, "7.2", "1", "5", "3", 1, "Q decides to repay Picard by dropping him and his crew into Sherwood Forest, with Vash as Maid Marian."],
+["TNG", "The Drumhead", "S4 · E21", 77, "8.4", "3.5", "3", "3", 0, "An admiral's investigation into sabotage turns into a witch hunt."],
+["TNG", "The Mind's Eye", "S4 · E24", 74, "7.7", "3.5", "8", "3", 0, "The Romulans capture and brainwash Geordi as part of an assassination plot."],
+["TNG", "Redemption", "S4 · E26 + S5 · E1", 71, "8.4 / 8.4", "3 / 3", "6 / 4", "3 / 4", 0, "Worf leaves Starfleet to fight in the Klingon civil war."],
+["TNG", "Darmok", "S5 · E2", 80, "8.7", "3", "9", "3", 0, "Picard is stranded with an alien captain who speaks only in metaphor."],
+["TNG", "Ensign Ro", "S5 · E3", 74, "7.8", "3", "8", "4", 0, "A disgraced Bajoran officer joins the crew for a mission involving Bajoran militants."],
+["TNG", "Disaster", "S5 · E5", 71, "7.9", "2", "7", "4", 0, "With the ship crippled, the crew are stuck in odd groupings, and Troi is in command of the bridge."],
+["TNG", "Unification", "S5 · E7 + E8", 63, "8.2 / 8.3", "3 / 2.5", "6 / 4", "4 / 3", 1, "Picard and Data go undercover on Romulus to find Ambassador Spock."],
+["TNG", "Conundrum", "S5 · E14", 73, "8.2", "3", "6", "4", 0, "The crew lose their memories and find they're at war, though nobody remembers why."],
+["TNG", "Cause and Effect", "S5 · E18", 93, "8.9", "4", "9", "3", 0, "The Enterprise is destroyed, and then the day starts over."],
+["TNG", "The First Duty", "S5 · E19", 70, "7.8", "4", "6", "3", 0, "Wesley's cadet squadron covers up a fatal accident at Starfleet Academy."],
+["TNG", "I, Borg", "S5 · E23", 87, "8.8", "4", "8", "3", 0, "The crew rescue an injured Borg drone, who slowly becomes an individual."],
+["TNG", "The Next Phase", "S5 · E24", 74, "8.3", "3", "8", "3", 0, "A transporter accident leaves Geordi and Ro invisible, out of phase with the rest of the ship."],
+["TNG", "The Inner Light", "S5 · E25", 97, "9.5", "4", "10", "4", 0, "An alien probe gives Picard a whole lifetime of memories on a dying world."],
+["TNG", "Relics", "S6 · E4", 85, "8.5", "3", "8", "4", 0, "Scotty is found preserved in a transporter buffer, 75 years after he disappeared."],
+["TNG", "Schisms", "S6 · E5", 59, "7.5", "3", "4", "3", 1, "Riker can't shake his exhaustion, and he and other crew members realize they're being taken from their beds at night."],
+["TNG", "Chain of Command", "S6 · E10 + E11", 91, "8.3 / 8.9", "3.5 / 4", "7 / 8", "4 / 5", 0, "Picard is captured and interrogated by a Cardassian while a new captain takes over the Enterprise."],
+["TNG", "Ship in a Bottle", "S6 · E12", 87, "8.5", "3.5", "9", "3", 0, "Holodeck Moriarty is back and demands a way out of the holodeck."],
+["TNG", "Face of the Enemy", "S6 · E14", 72, "7.9", "3", "8", "3", 0, "Troi wakes up surgically altered into a Romulan intelligence officer."],
+["TNG", "Tapestry", "S6 · E15", 91, "8.8", "3.5", "9", "4", 0, "Q gives Picard the chance to undo a reckless mistake from his youth."],
+["TNG", "Starship Mine", "S6 · E18", 61, "7.9", "2.5", "6", "3", 1, "With the Enterprise evacuated for maintenance, Picard is the only one aboard to stop a team of thieves."],
+["TNG", "Lessons", "S6 · E19", 66, "7.5", "3", "9", "3", 0, "Picard falls for the ship's new head of stellar sciences, and then he has to send her into danger."],
+["TNG", "The Chase", "S6 · E20", 66, "8", "3", "4", "3", 0, "Picard's old archaeology professor leaves him a galaxy-wide puzzle about the origin of humanoid life."],
+["TNG", "Frame of Mind", "S6 · E21", 85, "8.1", "4", "9", "2", 0, "Riker keeps waking up in an alien asylum and can't tell which reality is real."],
+["TNG", "Second Chances", "S6 · E24", 61, "7.5", "3.5", "7", "2", 1, "An old transporter accident created a second Riker, who's been stranded alone for eight years."],
+["TNG", "Timescape", "S6 · E25", 77, "8.5", "3", "6", "4", 0, "Four officers come back from a conference to find the Enterprise frozen in time mid-battle."],
+["TNG", "Attached", "S7 · E8", 0, null, null, null, null, 0, "Picard and Crusher go on the run with implants that let each hear the other's thoughts."],
+["TNG", "Parallels", "S7 · E11", 90, "8.8", "3.5", "10", "3", 0, "Worf keeps shifting between parallel realities, and each is a little stranger than the last."],
+["TNG", "The Pegasus", "S7 · E12", 94, "8.5", "4", "10", "4", 0, "Riker's old captain comes aboard to recover a lost ship and the secret on it."],
+["TNG", "Lower Decks", "S7 · E15", 96, "8.8", "4", "10", "4", 0, "Four junior officers compete for promotion and watch the senior staff from below."],
+["TNG", "Thine Own Self", "S7 · E16", 54, "7.8", "2", "5", "4", 1, "An amnesiac Data wanders into a pre-industrial village, and Troi takes the bridge officer's test."],
+["TNG", "Preemptive Strike", "S7 · E24", 72, "7.9", "3.5", "6", "3", 0, "Ro goes undercover with the Maquis and starts to sympathize with them."],
+["TNG", "All Good Things...", "S7 · E25", 97, "9.1", "4", "9", "5", 0, "Q moves Picard between the past, present and future as humanity's trial resumes."],
+["DS9", "Emissary", "S1 · E1", 72, "7.6", "3.5", "6", "4", 0, "Sisko takes command of an old Cardassian station and discovers a wormhole with beings inside it."],
+["DS9", "Captive Pursuit", "S1 · E5", 62, "7.6", "3", "7", "2", 1, "O'Brien befriends the first visitor from the Gamma Quadrant, and learns he's prey in an alien hunt."],
+["DS9", "Duet", "S1 · E18", 97, "9", "4", "10", "4", 0, "Kira arrests a Cardassian she believes is a notorious war criminal from a labor camp."],
+["DS9", "In the Hands of the Prophets", "S1 · E19", 66, "7.7", "3.5", "7", "2", 0, "A Bajoran religious leader turns the station's schoolroom into a battleground over the wormhole aliens."],
+["DS9", "Necessary Evil", "S2 · E8", 94, "8.1", "4", "10", "4", 0, "Odo reopens a murder case from the occupation, back when the station belonged to Cardassia."],
+["DS9", "Whispers", "S2 · E14", 74, "8.1", "4", "7", "2", 0, "O'Brien comes home from a mission and finds everyone on the station acting strangely toward him."],
+["DS9", "Paradise", "S2 · E15", 66, "6.6", "3", "8", "3", 0, "Sisko and O'Brien are stranded in a colony where technology doesn't work and its founder won't let them leave."],
+["DS9", "Blood Oath", "S2 · E19", 87, "7.8", "3.5", "9", "4", 0, "Three aging Klingon warriors and Dax set out on a final quest for vengeance."],
+["DS9", "The Maquis", "S2 · E20 + E21", 74, "7.8 / 7.8", "3.5 / 3.5", "5 / 5", "3 / 4", 0, "A colonist uprising in the demilitarized zone pulls Sisko between Starfleet, Cardassia and an old friend."],
+["DS9", "The Wire", "S2 · E22", 84, "8.2", "3.5", "8", "4", 0, "Garak is dying from an implant in his head, and every story he tells Bashir about his past is different."],
+["DS9", "Crossover", "S2 · E23", 70, "7.8", "4", "7", "3", 0, "Kira and Bashir cross into the mirror universe, where humans are slaves."],
+["DS9", "The Jem'Hadar", "S2 · E26", 87, "8.4", "3.5", "7", "4", 0, "A camping trip in the Gamma Quadrant becomes a first meeting with the Dominion's soldiers."],
+["DS9", "The House of Quark", "S3 · E3", 75, "8.1", "3", "9", "3", 0, "Quark's lie about killing a Klingon lands him in a marriage and a fight over a Klingon house."],
+["DS9", "Second Skin", "S3 · E5", 79, "7.9", "3.5", "9", "2", 0, "Kira wakes up on Cardassia and is told she's actually a Cardassian spy."],
+["DS9", "Civil Defense", "S3 · E7", 61, "7.9", "2", "6", "3", 1, "O'Brien trips an old Cardassian security program, and the station starts trying to kill everyone on it."],
+["DS9", "Defiant", "S3 · E9", 77, "7.9", "3.5", "8", "3", 0, "Riker's transporter double, Thomas, steals the Defiant for the Maquis."],
+["DS9", "Past Tense", "S3 · E11 + E12", 69, "7.8 / 7.9", "4 / 3", "7 / 7", "3 / 3", 0, "Sisko, Bashir and Dax land in 2024 San Francisco, days before a historic riot."],
+["DS9", "Improbable Cause / The Die Is Cast", "S3 · E20 + E21", 93, "8.5 / 8.9", "4 / 4", "10 / 9", "3 / 3", 0, "An attempt on Garak's life uncovers a Romulan–Cardassian plot to strike at the Founders."],
+["DS9", "The Adversary", "S3 · E26", 73, "8.2", "3", "5", "4", 0, "A changeling saboteur is loose on the Defiant."],
+["DS9", "The Way of the Warrior", "S4 · E1", 95, "9", "3.5", "10", "4", 0, "A Klingon fleet arrives at the station, and Sisko brings in Worf."],
+["DS9", "The Visitor", "S4 · E2", 97, "9.1", "4", "10", "4", 0, "An elderly Jake Sisko tells the story of the day his father vanished."],
+["DS9", "Hippocratic Oath", "S4 · E3", 67, "7.7", "3", "8", "3", 0, "Stranded among Jem'Hadar, Bashir tries to cure their addiction, and O'Brien thinks it's a mistake."],
+["DS9", "Rejoined", "S4 · E5", 55, "7", "3.5", "8", "2", 1, "Dax meets the wife of a previous host, and Trill taboo forbids them to reunite."],
+["DS9", "Little Green Men", "S4 · E6", 80, "8.5", "2.5", "9", "3", 0, "Quark, Rom and Nog crash-land in 1947 Roswell."],
+["DS9", "Starship Down", "S4 · E7", 64, "7.7", "3", "6", "3", 1, "Crippled by Jem'Hadar fire, the Defiant is stranded deep in a gas giant's atmosphere with Sisko badly hurt."],
+["DS9", "Our Man Bashir", "S4 · E9", 68, "7.9", "3", "9", "2", 0, "A transporter accident traps the senior staff as characters in Bashir's holosuite spy thriller."],
+["DS9", "Homefront / Paradise Lost", "S4 · E10 + E11", 77, "8.3 / 8.3", "4 / 3", "9 / 6", "3 / 3", 0, "After a changeling bombing on Earth, Starfleet starts sliding toward martial law."],
+["DS9", "Return to Grace", "S4 · E13", 66, "7.7", "3", "7", "4", 0, "Kira escorts a demoted Gul Dukat on a mission that becomes his personal war."],
+["DS9", "Hard Time", "S4 · E18", 87, "8.2", "4", "9", "2", 0, "O'Brien is sentenced to twenty years of artificial prison memories, served in a few hours."],
+["DS9", "For the Cause", "S4 · E21", 70, "7.8", "2.5", "9", "3", 0, "Sisko suspects his girlfriend is smuggling for the Maquis, and the real traitor is closer than he thinks."],
+["DS9", "To the Death", "S4 · E22", 73, "8", "2.5", "8", "3", 0, "Sisko's crew joins forces with Jem'Hadar soldiers to stop renegades from seizing an ancient gateway."],
+["DS9", "The Quickening", "S4 · E23", 65, "7.6", "3.5", "5", "3", 0, "Bashir tries to cure a disease the Dominion uses to keep a planet in line."],
+["DS9", "Apocalypse Rising", "S5 · E1", 76, "8.2", "3", "7", "4", 0, "Sisko leads a disguised team into the heart of the Klingon Empire to expose a changeling."],
+["DS9", "The Ship", "S5 · E2", 55, "7.9", "2.5", "9", "2", 1, "Sisko's away team holds a crashed Jem'Hadar ship under siege, without knowing what the Dominion wants from it."],
+["DS9", "Looking for Par'mach in All the Wrong Places", "S5 · E3", 65, "7.6", "3", "7", "3", 1, "Quark's Klingon ex-wife comes to the station, Worf realizes he has feelings for Dax, and the whole thing turns into a romantic comedy."],
+["DS9", "Nor the Battle to the Strong", "S5 · E4", 74, "7.5", "4", "8", "3", 0, "Jake goes to a war zone looking for a story and finds out what he's like under fire."],
+["DS9", "Trials and Tribble-ations", "S5 · E6", 99, "9.4", "3.5", null, "5", 0, "The DS9 crew travel back into a famous TOS episode to stop an assassination of Kirk."],
+["DS9", "Things Past", "S5 · E8", 60, "7.4", "3.5", "4", "3", 1, "Four officers relive the station's occupation era, and Odo's past there."],
+["DS9", "The Ascent", "S5 · E9", 0, null, null, null, null, 0, "Odo and Quark crash on a frozen planet and have to haul a transmitter up a mountain together."],
+["DS9", "The Begotten", "S5 · E12", 58, "7.8", "3", "6", "2", 1, "Odo nurses a sick baby changeling and has to decide whether to raise it the way he was raised."],
+["DS9", "For the Uniform", "S5 · E13", 74, "7.8", "3", "8", "4", 0, "Sisko hunts Eddington, the Starfleet officer who betrayed him for the Maquis."],
+["DS9", "In Purgatory's Shadow / By Inferno's Light", "S5 · E14 + E15", 92, "8.7 / 8.8", "4 / 3.5", "9 / 9", null, 0, "Garak and Worf end up in a Dominion prison camp and learn a secret that could lose the war."],
+["DS9", "Doctor Bashir, I Presume", "S5 · E16", 65, "7.7", "2", "7", null, 0, "A hologram project brings Bashir's parents to the station, and the secret of his childhood comes out."],
+["DS9", "Soldiers of the Empire", "S5 · E21", 0, null, null, null, null, 0, "Martok takes his first command since escaping the Dominion, and Worf has to help him lift a defeated Klingon crew."],
+["DS9", "Children of Time", "S5 · E22", 80, "8.1", "4", "8", null, 0, "The Defiant crew meet the colony of descendants they're about to found."],
+["DS9", "In the Cards", "S5 · E25", 90, "7.6", "4", "9", null, 0, "Jake and Nog work a chain of trades for a baseball card to cheer up Sisko."],
+["DS9", "Rocks and Shoals", "S6 · E2", 92, "8.5", "4", "9", null, 0, "Stranded with a crashed Jem'Hadar unit, Sisko faces a commander who respects him."],
+["DS9", "Statistical Probabilities", "S6 · E9", 62, "7.5", "3", "7", null, 1, "Bashir works with a group of genetically engineered misfits who calculate how the war will end."],
+["DS9", "The Magnificent Ferengi", "S6 · E10", 67, "8.1", "2.5", "7", null, 0, "Quark assembles a team of Ferengi to rescue his mother from the Dominion."],
+["DS9", "Waltz", "S6 · E11", 70, "7.8", "3.5", "3", null, 0, "Sisko is stranded with a fracturing Gul Dukat."],
+["DS9", "Far Beyond the Stars", "S6 · E13", 97, "8.9", "4", "10", null, 0, "Sisko lives as Benny Russell, a 1950s science-fiction writer whose stories are rejected because he's Black."],
+["DS9", "Inquisition", "S6 · E18", 84, "8.2", "3.5", "7", null, 0, "Bashir is accused of treason by a secret Starfleet bureau."],
+["DS9", "In the Pale Moonlight", "S6 · E19", 98, "9.5", "4", "10", null, 0, "Sisko records a log about what he did to bring the Romulans into the war."],
+["DS9", "His Way", "S6 · E20", 53, "7.5", "2.5", "6", null, 1, "Vic Fontaine, a holographic lounge singer, coaches Odo through finally telling Kira how he feels."],
+["DS9", "Take Me Out to the Holosuite", "S7 · E4", 62, "7.4", "3", "7", null, 1, "Sisko assembles a hopeless baseball team to take on a Vulcan captain's crew."],
+["DS9", "Treachery, Faith, and the Great River", "S7 · E6", 84, "8.2", "3.5", "7", null, 0, "Odo shelters a defecting Weyoun clone while Nog works the system to get O'Brien his parts."],
+["DS9", "Once More Unto the Breach", "S7 · E7", 62, "7.6", "3", "9", null, 1, "The aging Klingon hero Kor asks Worf for one last chance at a glorious death."],
+["DS9", "The Siege of AR-558", "S7 · E8", 86, "8.6", "4", "8", "3", 0, "Sisko's crew reinforce a worn-out unit holding a Dominion relay."],
+["DS9", "It's Only a Paper Moon", "S7 · E10", 87, "8.3", "3.5", "9", null, 0, "Nog recovers from a war injury by hiding out in Vic Fontaine's holographic Las Vegas."],
+["DS9", "Chimera", "S7 · E14", 67, "7.2", "4", "7", null, 0, "Odo meets another changeling, one of the hundred sent out as infants."],
+["DS9", "Inter Arma Enim Silent Leges", "S7 · E16", 87, "8.3", "4", "6", null, 0, "Section 31 uses Bashir as a spy at a Romulan conference."],
+["VOY", "Eye of the Needle", "S1 · E6", 87, "8.2", "3", "9", "4", 0, "Voyager finds a tiny wormhole to the Alpha Quadrant and a Romulan on the other side."],
+["VOY", "Prime Factors", "S1 · E9", 87, "7.3", "3.5", "9", "4", 0, "A pleasure-seeking society has technology that could get Voyager home, but won't share it."],
+["VOY", "Meld", "S2 · E16", 74, "7.8", "3", "8", "4", 1, "Tuvok mind-melds with a crewman who killed without a motive, and takes on his violence."],
+["VOY", "Death Wish", "S2 · E18", 84, "8.3", "3.5", null, "3", 0, "A member of the Q Continuum wants to die, and Janeway has to hold his asylum hearing."],
+["VOY", "Deadlock", "S2 · E21", 68, "8.2", "3", "7", "3", 1, "A spatial anomaly duplicates Voyager, and only one of the two ships can survive."],
+["VOY", "Tuvix", "S2 · E24", 0, null, null, null, null, 0, "A transporter accident merges Tuvok and Neelix into one new man, and Janeway has to decide whether to undo it."],
+["VOY", "Future's End", "S3 · E8 + E9", 0, null, null, null, null, 0, "Voyager lands in 1996 Los Angeles, where a tech mogul has built an empire on stolen future technology."],
+["VOY", "Before and After", "S3 · E21", 77, "7.6", "3.5", "9", "3", 1, "Kes lives her life backward, jumping from old age toward her birth."],
+["VOY", "Distant Origin", "S3 · E23", 80, "8.5", "3", "9", "3", 0, "An alien scientist risks a heresy charge to prove his people came from Earth."],
+["VOY", "Scorpion", "S3 · E26 + S4 · E1", 78, "8.9 / 8.8", "4 / 3", "6 / 8", "3 / 3", 0, "Voyager allies with the Borg against something even worse, and comes away with Seven of Nine."],
+["VOY", "Year of Hell", "S4 · E8 + E9", 76, "8.7 / 8.6", "3 / 3", "8 / 6", "4 / 3", 1, "A ship armed with a time weapon keeps rewriting history, and Voyager is ground down over a year."],
+["VOY", "Message in a Bottle", "S4 · E14", 91, "8.7", "3", "9", "4", 0, "The Doctor is beamed to a Starfleet ship across the galaxy and finds it hijacked."],
+["VOY", "Prey", "S4 · E16", 81, "8", "3.5", "9", "3", 0, "Voyager takes in a wounded Species 8472 being hunted by the Hirogen."],
+["VOY", "Living Witness", "S4 · E23", 95, "8.7", "4", "10", "3", 0, "Seven hundred years later, a museum displays Voyager as war criminals, and a backup copy of the Doctor sets the record straight."],
+["VOY", "Drone", "S5 · E2", 94, "8.6", "4", "9", null, 0, "A transporter accident creates a new Borg drone built with 29th-century technology."],
+["VOY", "Timeless", "S5 · E6", 95, "8.7", "4", "5", null, 0, "Fifteen years in the future, Harry Kim tries to undo the crash that killed the crew."],
+["VOY", "Counterpoint", "S5 · E10", 67, "7.9", "3", "7", null, 1, "Janeway hides telepaths from a charming inspector, and they play cat and mouse."],
+["VOY", "Latent Image", "S5 · E11", 87, "8.3", "3", "9", null, 0, "The Doctor finds evidence that someone erased part of his memory."],
+["VOY", "Bride of Chaotica!", "S5 · E12", 0, null, null, null, null, 0, "Aliens mistake Tom Paris's black-and-white sci-fi holonovel for reality, and Janeway has to play the villain's queen."],
+["VOY", "Relativity", "S5 · E23", 79, "8.5", "3", "8", null, 0, "Seven is recruited by a 29th-century timeship to stop a saboteur who keeps destroying Voyager."],
+["VOY", "Equinox", "S5 · E25 + S6 · E1", 62, "8.3 / 8.1", "3 / 3", "6 / 1", null, 1, "Voyager finds another stranded Starfleet ship whose crew has done something terrible to get home."],
+["VOY", "Tinker Tenor Doctor Spy", "S6 · E4", 84, "8.5", "3.5", "7", null, 0, "The Doctor's daydreams are intercepted by aliens who think they're real."],
+["VOY", "One Small Step", "S6 · E8", 84, "7.7", "3.5", "9", null, 0, "Voyager finds a lost 21st-century Mars mission inside a spatial anomaly."],
+["VOY", "Pathfinder", "S6 · E10", 90, "8.4", "4", "9", null, 0, "Back on Earth, Barclay becomes obsessed with contacting Voyager."],
+["VOY", "Blink of an Eye", "S6 · E12", 79, "9", "3", "8", null, 0, "Voyager gets stuck above a planet where time runs fast and becomes part of its history."],
+["VOY", "Life Line", "S6 · E24", 80, "8.1", "3.5", "7", null, 0, "The Doctor goes to Earth to treat his dying creator, who can't stand him."],
+["VOY", "Critical Care", "S7 · E5", 0, null, null, null, null, 0, "The Doctor is stolen and sold to an alien hospital that rations treatment by social status."],
+["VOY", "Body and Soul", "S7 · E7", 67, "7.9", "3", "7", null, 1, "The Doctor hides inside Seven of Nine's body to escape hologram-hunting aliens, and discovers food and flirting."],
+["VOY", "The Void", "S7 · E14", 77, "8", "3", "9", null, 1, "Voyager is trapped in a starless void where ships survive by raiding each other, and Janeway refuses to play along."],
+["VOY", "Author, Author", "S7 · E19", 74, "7.9", "4", "7", null, 1, "The Doctor writes a holonovel and has to fight for the rights to his own work."],
+["ENT", "Shuttlepod One", "S1 · E15", 0, null, null, null, null, 0, "Trip and Reed, stranded in a shuttlepod, believe Enterprise has been destroyed as their air runs out."],
+["ENT", "Carbon Creek", "S2 · E2", 68, "8.6", "1.5", "7", "3", 1, "T'Pol tells the story of her great-grandmother, one of three Vulcans stranded in a small Pennsylvania town in 1957."],
+["ENT", "Minefield", "S2 · E3", 0, null, null, null, null, 0, "Reed is pinned to the hull by a live mine while Archer tries to free him."],
+["ENT", "Dead Stop", "S2 · E4", 71, "8.1", "3", "3", "4", 1, "An automated repair station fixes the ship perfectly, for a price."],
+["ENT", "Cogenitor", "S2 · E22", 86, "7.6", "4", "8", "4", 0, "Trip befriends a member of a third sex who's treated as property."],
+["ENT", "Regeneration", "S2 · E23", 77, "8.5", "3.5", "6", "3", 1, "Arctic researchers dig up frozen Borg drones, and they wake up."],
+["ENT", "First Flight", "S2 · E24", 0, null, null, null, null, 0, "Archer remembers racing a rival test pilot to be the first past warp 2."],
+["ENT", "Twilight", "S3 · E8", 82, "8.6", "3.5", "8", "3", 0, "Archer wakes up unable to form new memories, in a future where Earth has lost."],
+["ENT", "Similitude", "S3 · E10", 37, "8.4", "2.5", "5", "2", 1, "To save Trip's life, Phlox grows a clone of him who will live his whole life in two weeks."],
+["ENT", "The Forge / Awakening / Kir'Shara", "S4 · E7–E9", 0, null, null, null, null, 0, "A bombing on Earth's embassy pulls Archer and T'Pol into a Vulcan conspiracy and a search for Surak's true teachings. Three-parter."],
+["ENT", "In a Mirror, Darkly", "S4 · E18 + E19", 60, "8.2 / 8.1", "3 / 2.5", "6 / 5", "3 / 3", 1, "The mirror-universe Enterprise hunts down a Federation starship from the future."],
+["ENT", "Demons / Terra Prime", "S4 · E20 + E21", 0, null, null, null, null, 0, "A human-supremacist movement seizes a Mars array to drive every alien off Earth."],
+];
+
+const SERIES = [
+  {k:"TOS",name:"The Original Series",c:"var(--tos)"},
+  {k:"TNG",name:"The Next Generation",c:"var(--tng)"},
+  {k:"DS9",name:"Deep Space Nine",c:"var(--ds9)"},
+  {k:"VOY",name:"Voyager",c:"var(--voy)"},
+  {k:"ENT",name:"Enterprise",c:"var(--ent)"},
+];
+// So bad it's good: kept apart from the generated list above. Ludicrous, not merely weak.
+const BAD = [
+  ["TOS","Spock's Brain","S3 · E1","Aliens steal Spock's brain. McCoy puts it back with the help of an ancient learning helmet while Spock's body follows the landing party around by remote control."],
+  ["TNG","Sub Rosa","S7 · E14","Dr. Crusher inherits her grandmother's candle, along with the ghost who lives in it and has been seducing the women of her family for centuries."],
+  ["VOY","Threshold","S2 · E15","Tom Paris breaks the warp 10 barrier, which turns out to mean evolving into a salamander and running off with Captain Janeway."],
+];
+const COLOR = Object.fromEntries(SERIES.map(s=>[s.k,s.c]));
+const NAME = Object.fromEntries(SERIES.map(s=>[s.k,s.name]));
+const eps = EP.map((e,i)=>({id:e[0]+"|"+e[1],s:e[0],t:e[1],c:e[2],sc:e[3],im:e[4],jm:e[5],tr:e[6],lw:e[7],ed:e[8],d:e[9]}))
+  .concat(BAD.map((e,i)=>({id:e[0]+"|"+e[1],s:e[0],t:e[1],c:e[2],d:e[3],bad:true})));
+
+// --- state (per-viewer, best effort) ---
+const BYID=Object.fromEntries(eps.map(e=>[e.id,e]));
+const KEY="trek-night-picker-v3";
+let st={on:SERIES.map(s=>s.k),seen:[],hist:[]};
+try{const raw=localStorage.getItem(KEY); if(raw){const p=JSON.parse(raw); st={...st,...p};}}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}}
+
+const $=id=>document.getElementById(id);
+const fmt=v=>v==null?"–":v;
+const maUrl=t=>"https://memory-alpha.fandom.com/wiki/Special:Search?query="+encodeURIComponent(t.split(" / ")[0]+" episode");
+
+function show(e){
+  const card=$("card");
+  card.classList.remove("idle"); card.classList.toggle("bad",!!e.bad);
+  card.style.setProperty("--sc",COLOR[e.s]);
+  $("nebula").style.setProperty("--neb",COLOR[e.s]);
+  $("pSeries").textContent=e.s; $("pSeries").title=NAME[e.s];
+  $("pCode").textContent=e.c;
+  $("pTitle").textContent=e.t;
+  $("pDesc").textContent=e.d;
+  $("pLink").href=maUrl(e.t);
+}
+
+function pool(){return eps.filter(e=>st.on.includes(e.s));}
+function remaining(){const seen=new Set(st.seen);return pool().filter(e=>!seen.has(e.id));}
+
+function choose(){
+  let rem=remaining();
+  if(!rem.length){ // deck exhausted for current filters: reshuffle those series
+    const ids=new Set(pool().map(e=>e.id)); st.seen=st.seen.filter(id=>!ids.has(id)); rem=remaining();
+  }
+  if(!rem.length) return null;
+  return rem[Math.floor(Math.random()*rem.length)];
+}
+
+const reduce=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
+let spinning=false;
+function pick(){
+  if(spinning) return;
+  const e=choose();
+  if(!e){return;}
+  st.seen.push(e.id);
+  st.hist=[e.id,...st.hist.filter(x=>x!==e.id)].slice(0,8);
+  save();
+  if(reduce){show(e);render();return;}
+  spinning=true; warpTo=1; const card=$("card"); card.classList.remove("land"); card.classList.add("spin");
+  const p=pool(); let n=0;
+  const tick=()=>{
+    if(n++<13){show(p[Math.floor(Math.random()*p.length)]);card.classList.remove("bad");setTimeout(tick,38+n*n*1.3);}
+    else{card.classList.remove("spin");show(e);render();spinning=false;warpTo=0;card.classList.remove("land");void card.offsetWidth;card.classList.add("land");}
+  };
+  tick();
+}
+
+function renderChips(){
+  const row=$("seriesRow");
+  row.querySelectorAll(".chip").forEach(c=>c.remove());
+  for(const s of SERIES){
+    const b=document.createElement("button");
+    b.type="button";b.className="chip";b.id="chip-"+s.k;b.style.setProperty("--c",s.c);
+    b.setAttribute("aria-pressed",st.on.includes(s.k));
+    b.title=s.name;
+    b.innerHTML=`<span class="dot"></span>${s.k}<span class="n">${eps.filter(e=>e.s===s.k).length}</span>`;
+    b.onclick=()=>{
+      const on=st.on.includes(s.k);
+      if(on&&st.on.length===1) return; // keep at least one series
+      st.on=on?st.on.filter(x=>x!==s.k):[...st.on,s.k];
+      save();renderChips();render();
+    };
+    row.appendChild(b);
+  }
+}
+
+function render(){
+  const p=pool(),r=remaining();
+  $("deckInfo").textContent=`${r.length} of ${p.length} left before any repeats`;
+  const ul=$("hist"); ul.innerHTML="";
+  for(const id of st.hist){
+    const e=BYID[id]; if(!e) continue;
+    const li=document.createElement("li"); li.style.setProperty("--c",COLOR[e.s]);
+    li.innerHTML=`<span class="s"></span><span class="c"></span><span class="t"></span>`;
+    li.children[0].textContent=e.s; li.children[1].textContent=e.c.replace(/ · /g,""); li.children[2].textContent=e.t;
+    ul.appendChild(li);
+  }
+  $("histEmpty").hidden=st.hist.length>0;
+}
+
+function renderTable(){
+  const tb=$("tbody"); const f=document.createDocumentFragment();
+  const se=c=>{const m=/S(\d+) · E(\d+)/.exec(c);return m?(+m[1])*100+(+m[2]):0};
+  for(const e of SERIES.flatMap(S=>eps.filter(x=>x.s===S.k).sort((x,y)=>se(x.c)-se(y.c)))){
+    const tr=document.createElement("tr"); tr.style.setProperty("--c",COLOR[e.s]);
+    tr.innerHTML=`<td class="sr"></td><td class="m"></td><td></td>`;
+    tr.children[0].textContent=e.s;
+    tr.children[1].textContent=e.c.replace(/ · /g,"");
+    tr.children[2].textContent=e.t;
+    f.appendChild(tr);
+  }
+  tb.appendChild(f);
+  $("fullCount").textContent=eps.length;
+}
+
+$("pick").onclick=pick;
+$("reset").onclick=()=>{if(spinning)return;st.seen=[];st.hist=[];save();idle();render();};
+function idle(){
+  const card=$("card"); card.classList.add("idle"); card.style.removeProperty("--sc"); $("nebula").style.removeProperty("--neb");
+  $("pTitle").textContent="Computer, pick an episode for me.";
+}
+document.addEventListener("keydown",ev=>{
+  if(ev.code==="Space"&&!ev.repeat&&!["BUTTON","INPUT","TEXTAREA","SUMMARY","A"].includes(document.activeElement?.tagName)){ev.preventDefault();pick();}
+});
+
+renderChips();renderTable();
+// Opening state: show the most recent pick, or the invitation if there isn't one.
+const last=st.hist.length?BYID[st.hist[0]]:null;
+if(last) show(last); else idle();
+render();
+
+// --- sky: drifting stars that streak into a short warp while the computer picks ---
+let warpTo=0;
+(function(){
+  const cv=$("sky"),cx=cv.getContext("2d");let W=0,H=0,stars=[],warp=0,raf=0;
+  const rgb=()=>getComputedStyle(document.documentElement).getPropertyValue("--star-rgb").trim()||"255,255,255";
+  let col=rgb();
+  function seed(s,center){
+    if(center){const a=Math.random()*6.283,r=Math.random()*Math.min(W,H)*.15;s.x=W/2+Math.cos(a)*r;s.y=H*.38+Math.sin(a)*r;}
+    else{s.x=Math.random()*W;s.y=Math.random()*H;}
+    s.z=.15+Math.random()**2*.85;s.p=Math.random()*6.283;return s;
+  }
+  function resize(){
+    const d=Math.min(2,window.devicePixelRatio||1);W=innerWidth;H=innerHeight;
+    cv.width=W*d;cv.height=H*d;cx.setTransform(d,0,0,d,0,0);
+    const n=Math.min(420,Math.round(W*H/4200));stars=Array.from({length:n},()=>seed({}));
+  }
+  function frame(t){
+    warp+=(warpTo-warp)*(warpTo?.06:.045);
+    cx.clearRect(0,0,W,H);
+    const ox=W/2,oy=H*.38;
+    for(const s of stars){
+      const dx=s.x-ox,dy=s.y-oy;
+      if(warp>.01){s.x+=dx*warp*s.z*.1;s.y+=dy*warp*s.z*.1;}
+      s.x-=s.z*.05; if(s.x<-4) s.x+=W+8;
+      if(s.x>W+40||s.y<-40||s.y>H+40||s.x<-40) seed(s,warp>.05);
+      const a=(.22+.6*s.z)*(.75+.25*Math.sin(t*.0012+s.p*5));
+      if(warp>.02){
+        const k=warp*s.z*.42;
+        cx.strokeStyle=`rgba(${col},${a})`;cx.lineWidth=s.z*(1.6+warp*.9);
+        cx.beginPath();cx.moveTo(s.x,s.y);cx.lineTo(s.x-dx*k,s.y-dy*k);cx.stroke();
+      }else{
+        cx.fillStyle=`rgba(${col},${a})`;const r=s.z*1.4;cx.fillRect(s.x-r/2,s.y-r/2,r,r);
+      }
+    }
+    if(!reduce) raf=requestAnimationFrame(frame);
+  }
+  resize();addEventListener("resize",()=>{resize();if(reduce)frame(0);});
+  matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change",()=>{col=rgb();});
+  new MutationObserver(()=>{col=rgb();}).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
+  document.addEventListener("visibilitychange",()=>{if(reduce)return;cancelAnimationFrame(raf);if(!document.hidden)raf=requestAnimationFrame(frame);});
+  if(reduce) frame(0); else raf=requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
